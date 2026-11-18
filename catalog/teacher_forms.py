@@ -35,6 +35,9 @@ class TeacherApplicationSerializer(serializers.ModelSerializer):
         return attrs
 
 class ProfileTeacherApplicationSerializer(TeacherApplicationSerializer):
+    nickname=serializers.CharField(max_length=100)
+    referral=serializers.CharField(max_length=300)
+    preferences=serializers.CharField(max_length=5000)
     first_name=serializers.CharField(max_length=100)
     last_name=serializers.CharField(max_length=100)
     gender=serializers.ChoiceField(choices=['Male','Female','Other'])

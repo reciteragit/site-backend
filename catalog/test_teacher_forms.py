@@ -74,7 +74,7 @@ class ShortTeacherApplicationTests(TestCase):
 class ProfileTeacherApplicationTests(TestCase):
     def setUp(self):cache.clear();self.client=APIClient();self.key=str(uuid.uuid4())
     def payload(self):
-        return {'request_id':self.key,'form_version':'profile_v2','first_name':'Test','last_name':'Teacher','nickname':'','gender':'Female','date_of_birth':'1991-06-12','whatsapp':'+15551234567','years_of_experience':3,'email':'applicant@example.com','country':'Canada','timezone':'America/Vancouver','specializations':['Tajweed','Teaching Kids'],'languages':['English','Persian'],'referral':'Search','preferences':'I teach beginners','profile_picture':SimpleUploadedFile('portrait.png',b'\x89PNG\r\n\x1a\nfixture',content_type='image/png')}
+        return {'request_id':self.key,'form_version':'profile_v2','first_name':'Test','last_name':'Teacher','nickname':'Test nickname','gender':'Female','date_of_birth':'1991-06-12','whatsapp':'+15551234567','years_of_experience':3,'email':'applicant@example.com','country':'Canada','timezone':'America/Vancouver','specializations':['Tajweed','Teaching Kids'],'languages':['English','Persian'],'referral':'Search','preferences':'I teach beginners','profile_picture':SimpleUploadedFile('portrait.png',b'\x89PNG\r\n\x1a\nfixture',content_type='image/png')}
     def test_photo_only_application_persists_questions_and_is_idempotent(self):
         for _ in range(2):
             response=self.client.post('/api/forms/teacher/',self.payload(),format='multipart')
@@ -85,12 +85,31 @@ class ProfileTeacherApplicationTests(TestCase):
         self.assertEqual(row.attachments.count(),1);self.assertEqual(row.attachments.get().category,'profile_picture')
         self.assertFalse(row.sample_url);self.assertFalse(row.reviewed)
     def test_missing_photo_required_questions_and_unsafe_photo_rejected(self):
-        for field in ['profile_picture','first_name','last_name','gender','date_of_birth','years_of_experience','country','timezone','specializations','languages']:
+        for field in ['profile_picture','first_name','last_name','nickname','gender','date_of_birth','whatsapp','years_of_experience','email','country','timezone','specializations','languages','referral','preferences']:
             cache.clear();body=self.payload();body.pop(field)
             self.assertEqual(self.client.post('/api/forms/teacher/',body,format='multipart').status_code,400,field)
         cache.clear();body=self.payload();body['profile_picture']=SimpleUploadedFile('portrait.png',b'<script>invalid</script>',content_type='image/png')
         self.assertEqual(self.client.post('/api/forms/teacher/',body,format='multipart').status_code,400)
         self.assertFalse(TeacherApplication.objects.exists())
+
+    def test_newly_required_fields_reject_blank_and_whitespace(self):
+        for field in ['nickname','referral','preferences']:
+            for value in ['', '   ']:
+                with self.subTest(field=field,value=value):
+                    cache.clear();body=self.payload();body[field]=value
+                    response=self.client.post('/api/forms/teacher/',body,format='multipart')
+                    self.assertEqual(response.status_code,400,response.data)
+                    self.assertIn(field,response.data['fields'])
+        self.assertFalse(TeacherApplication.objects.exists())
+
+    def test_other_languages_required_only_when_other_selected(self):
+        for value in [None,'','   ']:
+            cache.clear();body=self.payload();body['languages']=['Other']
+            if value is not None:body['other_languages']=value
+            response=self.client.post('/api/forms/teacher/',body,format='multipart')
+            self.assertEqual(response.status_code,400,response.data)
+        cache.clear();body=self.payload();body.update(languages=['Other'],other_languages='Urdu')
+        self.assertEqual(self.client.post('/api/forms/teacher/',body,format='multipart').status_code,201)
 
     def test_new_submission_can_reuse_email_and_phone_with_updated_details(self):
         self.assertEqual(self.client.post('/api/forms/teacher/',self.payload(),format='multipart').status_code,201)
