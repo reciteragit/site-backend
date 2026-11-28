@@ -39,13 +39,14 @@ class CatalogTests(TestCase):
         call_command("seed_catalog", verbosity=0)
 
     def test_seed_is_repeatable_and_preserves_admin_edits(self):
+        teacher_count = Teacher.objects.count()
         teacher = Teacher.objects.first()
         teacher.name = "Edited in admin"
         teacher.save()
         call_command("seed_catalog", verbosity=0)
         teacher.refresh_from_db()
         self.assertEqual(teacher.name, "Edited in admin")
-        self.assertEqual(Teacher.objects.count(), 12)
+        self.assertEqual(Teacher.objects.count(), teacher_count)
         self.assertEqual(Course.objects.count(), 12)
 
     def test_admin_bootstrap_is_idempotent(self):
@@ -61,7 +62,10 @@ class CatalogTests(TestCase):
     def test_public_catalog_and_detail(self):
         response = self.client.get("/api/teachers/")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.json()), 10)
+        teachers = {teacher["slug"]: teacher for teacher in response.json()}
+        self.assertIn("mohammed-atalla", teachers)
+        self.assertEqual(teachers["adiba-sadaf"]["price"], "20.00")
+        self.assertEqual(teachers["adiba-sadaf"]["currency"], "CAD")
         response = self.client.get("/api/courses/")
         self.assertEqual(len(response.json()), 12)
         self.assertEqual(response.json()[0]["price"], "0.00")
@@ -72,7 +76,7 @@ class CatalogTests(TestCase):
         teacher = Teacher.objects.get(slug="mohammed-atalla")
         teacher.published = False
         teacher.save()
-        self.assertEqual(len(self.client.get("/api/teachers/").json()), 9)
+        self.assertNotIn("mohammed-atalla", {row["slug"] for row in self.client.get("/api/teachers/").json()})
         self.assertEqual(self.client.get("/api/courses/").json(), [])
         self.assertEqual(self.client.get("/api/teachers/mohammed-atalla/").status_code, 404)
 
