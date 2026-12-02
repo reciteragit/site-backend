@@ -9,7 +9,7 @@
         "Arabic",
         "French"
       ],
-      "image": "/assets/selsebil.jpg",
+      "image": "/assets/selsebil.webp",
       "profile_url": "https://academy.recitera.com/selsebil-benelhaj-sghaier",
       "price": "30.00",
       "currency": "CAD",
@@ -29,7 +29,7 @@
       "languages": [
         "Arabic"
       ],
-      "image": "/assets/mohammed.jpg",
+      "image": "/assets/mohammed.webp",
       "profile_url": "https://academy.recitera.com/mohammed-atalla",
       "price": "30.00",
       "currency": "CAD",
@@ -50,7 +50,7 @@
       "languages": [
         "English"
       ],
-      "image": "/assets/abozar.jpg",
+      "image": "/assets/abozar.webp",
       "profile_url": "https://academy.recitera.com/abozar-profile",
       "price": "40",
       "currency": "CAD",
@@ -88,7 +88,7 @@
       "languages": [
         "English"
       ],
-      "image": "/assets/fatima.png",
+      "image": "/assets/fatima.webp",
       "profile_url": "https://academy.recitera.com/fatima-abdulkazem",
       "price": "30.00",
       "currency": "CAD",
@@ -128,7 +128,7 @@
       "languages": [
         "English"
       ],
-      "image": "/assets/amin.jpg",
+      "image": "/assets/amin.webp",
       "profile_url": "https://academy.recitera.com/amin-monemian",
       "price": "30",
       "currency": "CAD",
@@ -149,7 +149,7 @@
         "English",
         "Arabic"
       ],
-      "image": "/assets/hala-kurdi.png",
+      "image": "/assets/hala-kurdi.webp",
       "profile_url": "https://www.recitera.com/teachers/hala-kurdi",
       "price": "30.00",
       "currency": "CAD",
@@ -170,7 +170,7 @@
       "languages": [
         "Arabic"
       ],
-      "image": "/assets/ahmed-ayman-elshazly.png",
+      "image": "/assets/ahmed-ayman-elshazly.webp",
       "profile_url": "https://www.recitera.com/teachers/ahmed-ayman-elshazly",
       "price": "30.00",
       "currency": "CAD",
@@ -191,7 +191,7 @@
       "languages": [
         "German"
       ],
-      "image": "/assets/mariam-al-khatib.png",
+      "image": "/assets/mariam-al-khatib.webp",
       "profile_url": "https://www.recitera.com/teachers/mariam-al-khatib",
       "price": "30.00",
       "currency": "CAD",
@@ -212,7 +212,7 @@
       "languages": [
         "Spanish"
       ],
-      "image": "/assets/youssef-benali.png",
+      "image": "/assets/youssef-benali.webp",
       "profile_url": "https://www.recitera.com/teachers/youssef-benali",
       "price": "30.00",
       "currency": "CAD",
@@ -236,7 +236,7 @@
         "English",
         "Arabic"
       ],
-      "image": "/assets/muhammad-dowek.png",
+      "image": "/assets/muhammad-dowek.webp",
       "profile_url": "https://www.recitera.com/teachers/muhammad-dowek",
       "price": "30.00",
       "currency": "CAD",
@@ -259,7 +259,7 @@
         "English",
         "Persian"
       ],
-      "image": "/assets/leyla-hosseini.png",
+      "image": "/assets/leyla-hosseini.webp",
       "profile_url": "https://www.recitera.com/teachers/leyla-hosseini",
       "price": "30.00",
       "currency": "CAD",
