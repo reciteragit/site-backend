@@ -307,6 +307,21 @@
       "based_in": "Pakistan",
       "specialities": ["Qaida and Quran Reading (Nazra)", "Tajweed", "Quran Memorization (Hifz)"],
       "biography": "Rayyan Yousaf teaches Quran reading, Tajweed, and memorization to children and adults in English and Urdu. Rayyan has memorized the Quran and completed a Tajweed course. Lessons cover Qaida and Nazra and help students build clear pronunciation and confidence in recitation."
+    },
+    {
+      "slug": "putriani-ainuzzuhroh",
+      "name": "Putriani Ainuzzuhroh",
+      "experience": "10 years",
+      "languages": ["English"],
+      "image": "/assets/putriani-ainuzzuhroh.webp",
+      "profile_url": "https://www.recitera.com/teachers/putriani-ainuzzuhroh",
+      "price": "20.00",
+      "currency": "CAD",
+      "sort_order": 22,
+      "published": true,
+      "based_in": "Indonesia",
+      "specialities": ["Fluent Quran Reading", "Beginner Tajweed"],
+      "biography": "Putriani Ainuzzuhroh teaches fluent Quran reading and beginner Tajweed in English. She uses the Talaqqi method, modeling recitation and giving feedback as students practice pronunciation and basic Tajweed rules. She focuses on teen and adult learners."
     }
   ],
   "courses": [
