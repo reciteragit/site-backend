@@ -19,16 +19,19 @@ from rest_framework.response import Response
 from .models import TeacherAgreement, TeachingProfile
 from .views import AcademyView, my_teacher
 
-VERSION = "v2"
-TEMPLATE = json.loads((Path(__file__).parent / "agreement" / "v2.json").read_text())
+VERSION = "v3"
+TEMPLATE = json.loads((Path(__file__).parent / "agreement" / "v3.json").read_text())
 RATES = {20: (75, 80), 25: (95, 100), 30: (110, 120)}
-SALT = "recitera.teacher-agreement.v2"
+REVIEW_SALT = "recitera.teacher-agreement.v3"
+DOCUMENT_SALT = "recitera.teacher-agreement.v2"
+SECTION_KEYS = tuple(TEMPLATE["acknowledgments"])[:6]
+FINAL_KEYS = ("chkEssentialObligations", "chkFinalBind")
 
 
 def document_cipher():
     keys = [settings.SECRET_KEY, *settings.SECRET_KEY_FALLBACKS]
     return MultiFernet([
-        Fernet(base64.urlsafe_b64encode(hashlib.sha256((SALT + ":" + key).encode()).digest()))
+        Fernet(base64.urlsafe_b64encode(hashlib.sha256((DOCUMENT_SALT + ":" + key).encode()).digest()))
         for key in keys
     ])
 
@@ -48,12 +51,12 @@ def signed_agreement(agreement, document=None):
     return {"status": "signed", "receipt": agreement_receipt(agreement), "document": document}
 
 
-def render_document(details, rate, effective_date, reference=None, signed_at=None):
+def render_document(details, rate, effective_date, *, only_section=None, reference=None, signed_at=None, confirmations=()):
     discount, regular = RATES[rate]
     signature = "Pending Electronic Signature & Schedule Confirmations"
     if reference and signed_at:
         stamp = signed_at.astimezone(utc_timezone.utc).isoformat()
-        signature = f"Electronically signed by {details['fullName']} · Timestamp (UTC): {stamp} · Verification ID: {reference}"
+        signature = f"Electronically signed by {details['fullName']} · Timestamp (UTC): {stamp} · Verification ID: {reference} · Sections confirmed: 7 / 7"
     values = {
         **details,
         "effectiveDate": effective_date,
@@ -66,11 +69,20 @@ def render_document(details, rate, effective_date, reference=None, signed_at=Non
         re.sub(r"\{\{(\w+)\}\}", lambda match: escape(values[match[1]]), section)
         for section in TEMPLATE["sections"]
     ]
-    content = "".join(f'<section id="section-{i}">{section}</section>' for i, section in enumerate(sections))
-    links = " · ".join(f'<a href="#section-{i}">{name}</a>' for i, name in enumerate(["Agreement", "Schedule A", "Schedule B", "Schedule C", "Schedule D"]))
+    if only_section is None:
+        content = "".join(f'<section id="section-{i}">{section}</section>' for i, section in enumerate(sections))
+        links = " · ".join(f'<a href="#section-{i}">{name}</a>' for i, name in enumerate(["Agreement", "Schedule A", "Schedule B", "Schedule C", "Schedule D"]))
+        navigation = f'<nav aria-label="Agreement sections">{links}</nav>'
+    else:
+        content = f"<section>{sections[only_section]}</section>"
+        navigation = ""
     if reference:
-        acknowledgments = "".join(f"<li>{escape(' '.join(parts))}</li>" for parts in TEMPLATE["acknowledgments"].values())
-        content += f"<section><h2>Confirmed acknowledgments</h2><ul>{acknowledgments}</ul></section>"
+        timestamps = (*confirmations, stamp, stamp)
+        acknowledgments = "".join(
+            f"<li><strong>{escape(TEMPLATE['titles'][key])}</strong> — {escape(at)} (UTC)<br>{escape(' '.join(parts))}</li>"
+            for (key, parts), at in zip(TEMPLATE["acknowledgments"].items(), timestamps, strict=True)
+        )
+        content += f"<section><h2>Section confirmations (UTC)</h2><ul>{acknowledgments}</ul></section>"
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
@@ -85,7 +97,7 @@ td,th{{border:1px solid #c8d6ce;padding:.45rem;text-align:left}}
 .active-card{{border-color:#38624d;background:#edf5ee}}
 section+section{{margin-top:3rem}} [id]{{scroll-margin-top:1rem}}
 @media print{{nav{{display:none}} section+section{{break-before:page}} h2,h3{{break-after:avoid}}}}
-</style></head><body><nav aria-label="Agreement sections">{links}</nav>{content}</body></html>"""
+</style></head><body>{navigation}{content}</body></html>"""
 
 
 class AgreementDetails(serializers.Serializer):
@@ -124,8 +136,8 @@ class MyAgreement(AcademyView):
         if not isinstance(request.data, dict):
             raise ValidationError("Agreement data must be an object.")
         action = request.data.get("action")
-        if action not in ("preview", "sign"):
-            raise ValidationError("Choose preview or sign.")
+        if action not in ("preview", "confirm", "sign"):
+            raise ValidationError("Choose preview, confirm, or sign.")
         agreement = TeacherAgreement.objects.filter(teacher=profile).first()
         if agreement and action == "sign":
             return Response(signed_agreement(agreement))
@@ -143,26 +155,45 @@ class MyAgreement(AcademyView):
         key = review_key(profile, document)
         if action == "preview":
             return Response({
-                "document": document,
-                "review_token": signing.dumps(key, salt=SALT),
+                "sections": [
+                    {
+                        "key": section,
+                        "title": TEMPLATE["titles"][section],
+                        "document": render_document(details, rate, effective_date, only_section=index - 1) if index else None,
+                    }
+                    for index, section in enumerate(SECTION_KEYS)
+                ],
+                "details": details,
+                "effective_date": effective_date,
+                "rate": rate,
+                "review_token": signing.dumps([key, []], salt=REVIEW_SALT),
                 "acknowledgments": TEMPLATE["acknowledgments"],
             })
 
-        acknowledgments = request.data.get("acknowledgments")
-        required = set(TEMPLATE["acknowledgments"])
-        if not isinstance(acknowledgments, dict) or set(acknowledgments) != required or any(
-            value is not True for value in acknowledgments.values()
-        ):
-            raise ValidationError("Confirm all required acknowledgments before signing.")
         token = request.data.get("review_token")
         try:
-            reviewed = signing.loads(token, salt=SALT, max_age=3600) if isinstance(token, str) else None
+            reviewed = signing.loads(token, salt=REVIEW_SALT, max_age=3600) if isinstance(token, str) else None
         except signing.BadSignature:
             reviewed = None
-        if reviewed != key:
+        if not reviewed or reviewed[0] != key:
             raise ValidationError("The agreement has changed or the review expired. Generate and review it again.")
+        confirmations = reviewed[1]
+        if action == "confirm":
+            index = len(confirmations)
+            if index >= len(SECTION_KEYS) or request.data.get("section") != SECTION_KEYS[index] or request.data.get("confirmed") is not True:
+                raise ValidationError("Confirm the current section before continuing.")
+            timestamp = now.astimezone(utc_timezone.utc).isoformat()
+            return Response({"review_token": signing.dumps([key, [*confirmations, timestamp]], salt=REVIEW_SALT)})
+
+        acknowledgments = request.data.get("acknowledgments")
+        if len(confirmations) != len(SECTION_KEYS) or not isinstance(acknowledgments, dict) or set(acknowledgments) != set(FINAL_KEYS) or any(
+            value is not True for value in acknowledgments.values()
+        ):
+            raise ValidationError("Confirm all sections and both final acknowledgments before signing.")
         reference = uuid4()
-        signed = render_document(details, rate, effective_date, reference, now)
+        signed = render_document(
+            details, rate, effective_date, reference=reference, signed_at=now, confirmations=confirmations,
+        )
         agreement = TeacherAgreement.objects.create(
             teacher=profile, reference=reference, version=VERSION, rate=rate, signed_at=now,
             document_ciphertext=document_cipher().encrypt(signed.encode()).decode(),

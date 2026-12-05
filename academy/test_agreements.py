@@ -4,7 +4,7 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from catalog.models import Teacher
-from .agreements import TEMPLATE
+from .agreements import FINAL_KEYS, SECTION_KEYS, document_cipher
 from .models import TeacherAgreement, TeachingProfile
 
 
@@ -39,8 +39,21 @@ class TeacherAgreementTests(TestCase):
             "action": "sign",
             "details": self.details,
             "review_token": token,
-            "acknowledgments": acknowledgments if acknowledgments is not None else dict.fromkeys(TEMPLATE["acknowledgments"], True),
+            "acknowledgments": acknowledgments if acknowledgments is not None else dict.fromkeys(FINAL_KEYS, True),
         }, format="json")
+
+    def confirm(self, token, section):
+        return self.api.post(self.endpoint, {
+            "action": "confirm", "details": self.details, "review_token": token,
+            "section": section, "confirmed": True,
+        }, format="json")
+
+    def complete_review(self, token):
+        for section in SECTION_KEYS:
+            result = self.confirm(token, section)
+            self.assertEqual(result.status_code, 200, result.data)
+            token = result.data["review_token"]
+        return token
 
     def test_teachers_only_and_admin_rate_required(self):
         self.assertEqual(self.api.get(self.endpoint).data, {"status": "awaiting_rate"})
@@ -57,6 +70,9 @@ class TeacherAgreementTests(TestCase):
     def test_requires_exact_review_and_all_confirmations(self):
         self.assign_rate(20)
         token = self.preview().data["review_token"]
+        self.assertEqual(self.sign(token).status_code, 400)
+        self.assertEqual(self.confirm(token, SECTION_KEYS[1]).status_code, 400)
+        token = self.complete_review(token)
         self.assertEqual(self.sign(token, {}).status_code, 400)
         self.details["address"] = "Another address"
         self.assertEqual(self.sign(token).status_code, 400)
@@ -69,10 +85,12 @@ class TeacherAgreementTests(TestCase):
         self.assign_rate(20)
         review = self.preview()
         self.assertEqual(review.status_code, 200)
-        self.assertIn("Test &lt;Teacher&gt;", review.data["document"])
-        for schedule in "ABCD":
-            self.assertIn(f"SCHEDULE {schedule}", review.data["document"])
-        token = review.data["review_token"]
+        sections = review.data["sections"]
+        self.assertEqual([section["key"] for section in sections], list(SECTION_KEYS))
+        self.assertIn("Test &lt;Teacher&gt;", sections[1]["document"])
+        for schedule, section in zip("ABCD", sections[2:], strict=True):
+            self.assertIn(f"SCHEDULE {schedule}", section["document"])
+        token = self.complete_review(review.data["review_token"])
         signed = self.sign(token)
         self.assertEqual(signed.status_code, 201)
         self.assertEqual(self.sign(token).data, signed.data)
@@ -82,6 +100,9 @@ class TeacherAgreementTests(TestCase):
         latest = self.api.get(self.endpoint).data
         self.assertIn(self.details["idNumber"], latest["document"])
         self.assertIn(str(record.reference), latest["document"])
+        self.assertIn("Sections confirmed: 7 / 7", latest["document"])
+        self.assertIn("Section confirmations (UTC)", latest["document"])
+        self.assertEqual(latest["receipt"]["version"], "v3")
         self.assertEqual(self.api.get("/api/academy/me/").data["teacher"]["agreement_status"], "signed")
 
         admin = get_user_model().objects.create_superuser(username="admin", password="local-test-password")
@@ -90,3 +111,15 @@ class TeacherAgreementTests(TestCase):
         self.assertContains(listing, "Public Teacher")
         self.assertNotContains(listing, self.details["idNumber"])
         self.assertContains(self.client.get(reverse("admin:index")), "Signed teacher agreements")
+
+    def test_existing_v2_record_is_still_available(self):
+        from django.utils import timezone
+        original = "<p>Existing executed v2 agreement</p>"
+        TeacherAgreement.objects.create(
+            teacher=self.profile, version="v2", rate=25, signed_at=timezone.now(),
+            document_ciphertext=document_cipher().encrypt(original.encode()).decode(),
+        )
+        result = self.api.get(self.endpoint)
+        self.assertEqual(result.data["receipt"]["version"], "v2")
+        self.assertEqual(result.data["document"], original)
+        self.assertEqual(self.preview().status_code, 400)
