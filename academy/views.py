@@ -61,7 +61,15 @@ def profile_data(user):
 def teacher_data(profile,private=False):
     t=profile.teacher
     data={'slug':t.slug,'name':t.name,'biography':profile.biography or t.biography,'based_in':t.based_in,'specialities':t.specialities,'experience':t.experience,'languages':t.languages,'image':t.image,'price':str(t.price),'currency':t.currency,'timezone':profile.timezone,'approved':profile.approved,'published':t.published}
-    if private: data.update(meeting_provider=profile.meeting_provider,meeting_configured=bool(profile.meeting_url),meeting_url=profile.meeting_url)
+    if private:
+        agreement = getattr(profile, "agreement", None)
+        data.update(
+            meeting_provider=profile.meeting_provider,
+            meeting_configured=bool(profile.meeting_url),
+            meeting_url=profile.meeting_url,
+            agreement_status="signed" if agreement else "pending" if profile.agreement_rate else "awaiting_rate",
+            agreement_signed_at=agreement.signed_at.isoformat() if agreement else None,
+        )
     return data
 
 

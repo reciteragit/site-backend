@@ -44,6 +44,7 @@ UNFOLD = {
             {'title':'Academy','separator':True,'items':[
                 item('Teacher profiles','school','catalog.Teacher'),
                 item('Teaching & classrooms','video_camera_front','academy.TeachingProfile'),
+                item('Signed teacher agreements','contract','academy.TeacherAgreement'),
                 item('Class bookings','calendar_month','academy.Booking'),
                 item('Cancellation requests','event_busy','academy.CancellationRequest'),
                 item('Weekly availability','date_range','academy.AvailabilitySchedule'),

@@ -23,6 +23,7 @@ class TeachingProfile(models.Model):
     meeting_url = models.URLField(max_length=1000, blank=True, default='https://lms.recitera.com/', help_text='HTTPS class destination. Shared only for confirmed bookings.')
     meeting_provider = models.CharField(max_length=10, default='lms', choices=[('meet','Google Meet'),('zoom','Zoom'),('lms','Recitera LMS')])
     approved = models.BooleanField(default=False, help_text='Only staff can approve a teacher to accept paid bookings.')
+    agreement_rate = models.PositiveSmallIntegerField(choices=[(20, "CAD 20"), (25, "CAD 25"), (30, "CAD 30")], null=True, blank=True)
     def __str__(self): return self.teacher.name
 
 
@@ -153,3 +154,15 @@ class BookingNotice(models.Model):
     last_error = models.CharField(max_length=100, blank=True)
     class Meta:
         constraints = [models.UniqueConstraint(fields=['booking','recipient','kind'], name='academy_unique_booking_notice')]
+
+
+class TeacherAgreement(models.Model):
+    teacher = models.OneToOneField(TeachingProfile, on_delete=models.PROTECT, related_name="agreement")
+    reference = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    version = models.CharField(max_length=16)
+    rate = models.PositiveSmallIntegerField()
+    signed_at = models.DateTimeField()
+    document_ciphertext = models.TextField(editable=False)
+
+    def __str__(self):
+        return f"{self.teacher} — {self.version}"

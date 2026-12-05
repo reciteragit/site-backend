@@ -8,7 +8,7 @@ from django.db.models import Count, Sum
 from django.db.models.functions import TruncDate
 from django.urls import reverse
 from django.utils import timezone
-from academy.models import Booking, Order, EmailDelivery, TeachingProfile
+from academy.models import Booking, Order, EmailDelivery, TeachingProfile, TeacherAgreement
 from catalog.models import Teacher, TeacherApplication, ScholarshipApplication
 from catalog.payment_models import PaymentOrder
 from .admin_ui import permitted
@@ -56,6 +56,8 @@ def dashboard(request, context):
         count=TeacherApplication.objects.filter(reviewed=False).count()
         metrics.append({'label':'Teacher applications','value':count,'detail':'Awaiting your review','icon':'person_add','url':url(TeacherApplication,reviewed__exact=0)})
         attention.append({'title':'Review teacher applications','count':count,'url':url(TeacherApplication,reviewed__exact=0),'icon':'person_add','detail':'New teachers waiting to hear from us'})
+    if view(TeacherAgreement):
+        metrics.append({'label':'Signed teacher agreements','value':TeacherAgreement.objects.count(),'detail':'View teachers who signed','icon':'contract','url':url(TeacherAgreement)})
     if view(TeachingProfile):
         attention.append({'title':'Approve teaching accounts','count':TeachingProfile.objects.filter(approved=False).count(),'url':url(TeachingProfile,approved__exact=0),'icon':'verified_user','detail':'Check their profile and classroom link'})
     if view(EmailDelivery):

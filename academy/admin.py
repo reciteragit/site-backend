@@ -2,7 +2,7 @@ from config.admin_badges import status_badge
 from unfold.admin import ModelAdmin, TabularInline
 from django import forms
 from django.contrib import admin, messages
-from .models import TeachingProfile, Slot, Order, Booking, EmailDelivery, Profile
+from .models import TeachingProfile, Slot, Order, Booking, EmailDelivery, Profile, TeacherAgreement
 from .services import valid_meeting
 from .timezones import zone
 from .notifications import deliver
@@ -25,15 +25,34 @@ class TeachingAdmin(ModelAdmin):
     list_per_page=25
     fieldsets=(
         ('Teacher account', {'fields':('teacher','user','approved')}),
+        ('Collaboration agreement', {'fields': ('agreement_rate', 'agreement_status'),
+                                     'description': 'Assign the contractual rate to enable signing. This does not change the public class price.'}),
         ('Classroom', {'fields':('timezone','meeting_provider','meeting_url'),'description':'Class links are shared with learners only after their booking is confirmed.'}),
         ('Teaching biography', {'fields':('biography',)}),
         ('Scheduling', {'fields':('weekly_availability',)}),
     )
     form=TeacherForm
-    list_display=['teacher','user','timezone','approved','meeting_provider']
+    list_display=['teacher','user','timezone','approved','meeting_provider','agreement_status']
+    list_select_related=['teacher','user','agreement']
     search_fields=['teacher__name','user__email']
     list_filter=['approved','meeting_provider']
-    readonly_fields=['weekly_availability']
+    readonly_fields=['weekly_availability','agreement_status']
+
+    @admin.display(description="Collaboration agreement")
+    def agreement_status(self, obj):
+        from django.urls import reverse
+        from django.utils.html import format_html
+        if not obj or not obj.pk:
+            return "Save the teaching account first."
+        agreement = getattr(obj, "agreement", None)
+        if not agreement:
+            return "Pending signature" if obj.agreement_rate else "Awaiting rate assignment"
+        return format_html('<a href="{}">Signed</a>', reverse("admin:academy_teacheragreement_change", args=[agreement.pk]))
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        return [*fields, "agreement_rate"] if obj and getattr(obj, "agreement", None) else fields
+
     @admin.display(description='Weekly availability')
     def weekly_availability(self,obj):
         from django.urls import reverse
@@ -41,6 +60,27 @@ class TeachingAdmin(ModelAdmin):
         if not obj or not obj.pk:return 'Save the teaching account first.'
         return format_html('<a href="{}?teacher__id__exact={}">Manage weekly schedules</a> · <a href="{}?teacher={}">Add schedule</a>',reverse('admin:academy_availabilityschedule_changelist'),obj.pk,reverse('admin:academy_availabilityschedule_add'),obj.pk)
     autocomplete_fields=['teacher','user']
+
+
+@admin.register(TeacherAgreement)
+class TeacherAgreementAdmin(ModelAdmin):
+    list_display = ("teacher", "signed_at", "rate", "version", "reference")
+    list_select_related = ("teacher__teacher",)
+    search_fields = ("teacher__teacher__name", "teacher__user__email")
+    list_filter = ("rate", "version")
+    date_hierarchy = "signed_at"
+    ordering = ("-signed_at",)
+    fields = ("teacher", "signed_at", "rate", "version", "reference")
+    readonly_fields = fields
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Slot)
