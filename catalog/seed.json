@@ -322,6 +322,21 @@
       "based_in": "Indonesia",
       "specialities": ["Fluent Quran Reading", "Beginner Tajweed"],
       "biography": "Putriani Ainuzzuhroh teaches fluent Quran reading and beginner Tajweed in English. She uses the Talaqqi method, modeling recitation and giving feedback as students practice pronunciation and basic Tajweed rules. She focuses on teen and adult learners."
+    },
+    {
+      "slug": "aasiyah-hendricks",
+      "name": "Aasiyah Hendricks",
+      "experience": "7 years",
+      "languages": ["English"],
+      "image": "/assets/teacher-placeholder.svg",
+      "profile_url": "https://www.recitera.com/teachers/aasiyah-hendricks",
+      "price": "30.00",
+      "currency": "CAD",
+      "sort_order": 23,
+      "published": true,
+      "based_in": "South Africa",
+      "specialities": ["Tajweed", "Quran Memorization (Hifz)", "Teaching Kids"],
+      "biography": "Aasiyah Hendricks is a Quran teacher based in South Africa with seven years of teaching experience. She teaches Tajweed and Quran memorization in English, including lessons for children."
     }
   ],
   "courses": [
