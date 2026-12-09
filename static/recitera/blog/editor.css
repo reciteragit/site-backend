@@ -1,0 +1,4 @@
+.editor-toolbar button::before{font:600 .85rem system-ui;content:attr(aria-label)}
+.editor-toolbar button{width:auto;min-width:2rem;padding-inline:.35rem}
+.editor-toolbar .fa{display:none}
+.EasyMDEContainer .CodeMirror,.EasyMDEContainer .editor-preview{color:#203129;background:#fff}

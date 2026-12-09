@@ -123,3 +123,5 @@ class ScholarshipApplicationAdmin(ModelAdmin):
     list_filter = ('reviewed', 'created_at')
     search_fields = ('name', 'email', 'whatsapp', 'message')
     readonly_fields = ('request_id', 'created_at')
+
+from . import blog_admin

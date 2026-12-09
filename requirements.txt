@@ -12,3 +12,7 @@ cryptography==50.0.2
 google-auth[requests]==2.62.0
 
 django-unfold==0.110.0
+
+markdown-it-py==4.3.0
+nh3==0.3.8
+Pillow==13.0.0

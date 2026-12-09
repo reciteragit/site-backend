@@ -118,3 +118,5 @@ class ScholarshipApplication(models.Model):
         return self.name
 
 from .discount_models import DiscountCode
+
+from .blog_models import BlogPost
