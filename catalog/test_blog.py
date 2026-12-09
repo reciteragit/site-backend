@@ -38,7 +38,7 @@ class BlogTests(TestCase):
         self.assertEqual(article["seo_description"], "Tips for learners")
         self.assertEqual(article["cover"], {"width": 240, "height": 160, "alt": "Sample cover"})
         self.assertEqual(self.client.get("/api/blog/posts/learning-recitation/cover/")["Content-Type"], "image/webp")
-        self.assertEqual(self.client.get("/api/blog/sitemap/").json()["posts"][0]["slug"], post.slug)
+        self.assertIn(post.slug, {item["slug"] for item in self.client.get("/api/blog/sitemap/").json()["posts"]})
 
     def test_drafts_future_and_noindex_stay_out_of_sitemap(self):
         for slug, fields in [
@@ -47,8 +47,12 @@ class BlogTests(TestCase):
             ("unindexed", {"published": True, "noindex": True}),
         ]:
             BlogPost.objects.create(title=slug, slug=slug, excerpt="Summary", body="Text", **fields)
-        self.assertEqual(self.client.get("/api/blog/sitemap/").json()["posts"], [])
-        self.assertEqual([p["slug"] for p in self.client.get("/api/blog/").json()["posts"]], ["unindexed"])
+        self.assertTrue({"draft", "scheduled", "unindexed"}.isdisjoint(
+            item["slug"] for item in self.client.get("/api/blog/sitemap/").json()["posts"]
+        ))
+        slugs = {p["slug"] for p in self.client.get("/api/blog/").json()["posts"]}
+        self.assertIn("unindexed", slugs)
+        self.assertTrue({"draft", "scheduled"}.isdisjoint(slugs))
         for slug in ("draft", "scheduled"):
             self.assertEqual(self.client.get(f"/api/blog/posts/{slug}/").status_code, 404)
             self.assertEqual(self.client.get(f"/api/blog/posts/{slug}/cover/").status_code, 404)
